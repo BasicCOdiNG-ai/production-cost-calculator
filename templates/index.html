@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Production Cost Calculator</title>
+    <title>Production Cost and Profit Calculator</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -15,214 +15,159 @@
     </header>
 
     <main class="container">
-        <h1>Production Cost Calculator</h1>
-        <p class="subtitle">Calculate your production costs, profit, and break-even point.</p>
 
-        <div class="calculator-tabs">
-            <button type="button" class="tab active" onclick="showCalculator('profit')">
-                Profit Calculator
-            </button>
-            <button type="button" class="tab" onclick="showCalculator('break-even')">
-                Break-Even Calculator
-            </button>
-        </div>
+        <h1>Production Cost and Profit Calculator</h1>
+        <p class="description">Calculate your production costs, revenue, and estimated profit.</p>
 
-        {% if error %}
-            <div class="error">{{ error }}</div>
-        {% endif %}
+        <section id="profit">
 
-        <section id="profit" class="calculator-section">
             <h2>Profit Calculator</h2>
 
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+
             <form method="POST">
-                <input type="hidden" name="calculator_type" value="profit">
 
                 <label>Product Name</label>
-                <input type="text" name="product_name" placeholder="Example: T-Shirt" required>
+                <input type="text" name="product_name" placeholder="Enter product name" required>
 
                 <label>Quantity Produced</label>
-                <input type="number" name="quantity" min="1" placeholder="100" required>
+                <input type="number" name="quantity" min="1" placeholder="Enter quantity" required>
 
-                <label>Total Material Cost (₱)</label>
-                <input type="number" name="material_cost" min="0" step="0.01" placeholder="5000" required>
+                <label>Material Cost (₱)</label>
+                <input type="number" name="material_cost" min="0" step="0.01" placeholder="Enter material cost" required>
 
-                <label>Total Labor Cost (₱)</label>
-                <input type="number" name="labor_cost" min="0" step="0.01" placeholder="2000" required>
+                <label>Labor Cost (₱)</label>
+                <input type="number" name="labor_cost" min="0" step="0.01" placeholder="Enter labor cost" required>
 
-                <label>Selling Price Per Unit (₱)</label>
-                <input type="number" name="selling_price" min="0" step="0.01" placeholder="100" required>
+                <label>Selling Price per Unit (₱)</label>
+                <input type="number" name="selling_price" min="0" step="0.01" placeholder="Enter selling price" required>
 
-                <button type="submit" class="calculate-btn">Calculate Profit</button>
+                <button type="submit">Calculate Profit</button>
+
             </form>
 
             {% if result %}
             <div class="result">
-                <h3>Profit Calculation Results</h3>
-                <p>Product: {{ result.product_name }}</p>
-                <p>Quantity: {{ result.quantity }}</p>
-                <p>Total Production Cost: ₱{{ "%.2f"|format(result.total_cost) }}</p>
-                <p>Total Revenue: ₱{{ "%.2f"|format(result.revenue) }}</p>
-                <h3>Profit: ₱{{ "%.2f"|format(result.profit) }}</h3>
+                <h2>Calculation Result</h2>
+
+                <p><strong>Product:</strong> {{ result.product_name }}</p>
+                <p><strong>Quantity:</strong> {{ result.quantity }}</p>
+                <p><strong>Total Production Cost:</strong> ₱{{ "%.2f"|format(result.total_cost) }}</p>
+                <p><strong>Total Revenue:</strong> ₱{{ "%.2f"|format(result.revenue) }}</p>
+                <p><strong>Estimated Profit:</strong> ₱{{ "%.2f"|format(result.profit) }}</p>
             </div>
             {% endif %}
+
         </section>
 
-        <section id="break-even" class="calculator-section" hidden>
-            <h2>Break-Even Calculator</h2>
-            <p class="description">
-                Find out how many units you need to sell to cover all your costs.
-            </p>
+        <section class="history-section">
 
-            <form method="POST">
-                <input type="hidden" name="calculator_type" value="break_even">
+            <h2>Calculation History</h2>
+            <p class="description">Review your previous calculations.</p>
 
-                <label>Fixed Costs (₱)</label>
-                <input type="number" name="fixed_cost" min="0" step="0.01"
-                       placeholder="Example: 5000" required>
-
-                <label>Variable Cost Per Unit (₱)</label>
-                <input type="number" name="variable_cost" min="0" step="0.01"
-                       placeholder="Example: 30" required>
-
-                <label>Selling Price Per Unit (₱)</label>
-                <input type="number" name="break_even_selling_price" min="0"
-                       step="0.01" placeholder="Example: 100" required>
-
-                <button type="submit" class="calculate-btn">Calculate Break-Even</button>
-            </form>
-
-            {% if break_even_result %}
-            <div class="result">
-                <h3>Break-Even Results</h3>
-                <p>Fixed Costs: ₱{{ "%.2f"|format(break_even_result.fixed_cost) }}</p>
-                <p>Contribution Per Unit: ₱{{ "%.2f"|format(break_even_result.contribution) }}</p>
-                <h3>You need to sell {{ break_even_result.units }} units to break even.</h3>
-                <p>Exact break-even quantity: {{ break_even_result.exact_units }} units</p>
+            <div id="historyList">
+                <p>No calculations saved yet.</p>
             </div>
-            {% endif %}
+
+            <button type="button" id="clearHistory" class="clear-btn">
+                Clear History
+            </button>
+
         </section>
-
-<section class="history-section">
-    <h2>Calculation History</h2>
-    <p class="description">Review your previous calculations.</p>
-
-    <div id="historyList">
-        <p>No calculations saved yet.</p>
-    </div>
-
-    <button type="button" id="clearHistory" class="clear-btn">
-        Clear History
-    </button>
-</section>
 
     </main>
 
     <script>
-        function showCalculator(type) {
-            document.querySelectorAll(".calculator-section").forEach(section => {
-                section.hidden = true;
-            });
-
-            document.getElementById(type).hidden = false;
-
-            document.querySelectorAll(".tab").forEach(tab => {
-                tab.classList.remove("active");
-            });
-
-            if (type === "profit") {
-                document.querySelectorAll(".tab")[0].classList.add("active");
-            } else {
-                document.querySelectorAll(".tab")[1].classList.add("active");
-            }
-        }
+        // DARK MODE
 
         const themeToggle = document.getElementById("themeToggle");
 
-        function updateThemeButton() {
-            const dark = document.body.classList.contains("dark-mode");
-            themeToggle.textContent = dark ? "☀️ Light Mode" : "🌙 Dark Mode";
-        }
-
         if (localStorage.getItem("theme") === "dark") {
             document.body.classList.add("dark-mode");
+            themeToggle.textContent = "☀️ Light Mode";
         }
-
-        updateThemeButton();
 
         themeToggle.addEventListener("click", function() {
             document.body.classList.toggle("dark-mode");
 
-            const dark = document.body.classList.contains("dark-mode");
-            localStorage.setItem("theme", dark ? "dark" : "light");
-
-            updateThemeButton();
+            if (document.body.classList.contains("dark-mode")) {
+                localStorage.setItem("theme", "dark");
+                themeToggle.textContent = "☀️ Light Mode";
+            } else {
+                localStorage.setItem("theme", "light");
+                themeToggle.textContent = "🌙 Dark Mode";
+            }
         });
 
-        {% if break_even_result or (error and request.form.get('calculator_type') == 'break_even') %}
-            showCalculator("break-even");
-        {% endif %}
-    
-// CALCULATION HISTORY
 
-function saveCalculation(type, details) {
-    let history = JSON.parse(localStorage.getItem("calculationHistory")) || [];
+        // CALCULATION HISTORY
 
-    history.unshift({
-        type: type,
-        details: details,
-        date: new Date().toLocaleString()
-    });
+        function saveCalculation(type, details) {
+            let history = JSON.parse(localStorage.getItem("calculationHistory")) || [];
 
-    localStorage.setItem("calculationHistory", JSON.stringify(history));
-}
+            history.unshift({
+                type: type,
+                details: details,
+                date: new Date().toLocaleString()
+            });
 
-function displayHistory() {
-    const historyList = document.getElementById("historyList");
-    const history = JSON.parse(localStorage.getItem("calculationHistory")) || [];
+            localStorage.setItem("calculationHistory", JSON.stringify(history));
+        }
 
-    if (history.length === 0) {
-        historyList.innerHTML = "<p>No calculations saved yet.</p>";
-        return;
-    }
+        function displayHistory() {
+            const historyList = document.getElementById("historyList");
+            const history = JSON.parse(localStorage.getItem("calculationHistory")) || [];
 
-    historyList.innerHTML = history.map(item => `
-        <div class="history-item">
-            <h3>${item.type}</h3>
-            <p>${item.details}</p>
-            <small>${item.date}</small>
-        </div>
-    `).join("");
-}
+            if (history.length === 0) {
+                historyList.innerHTML = "<p>No calculations saved yet.</p>";
+                return;
+            }
 
-document.getElementById("clearHistory").addEventListener("click", function() {
-    if (confirm("Clear all calculation history?")) {
-        localStorage.removeItem("calculationHistory");
+            historyList.innerHTML = history.map(item => `
+                <div class="history-item">
+                    <h3>${item.type}</h3>
+                    <p>${item.details}</p>
+                    <small>${item.date}</small>
+                </div>
+            `).join("");
+        }
+
+        document.getElementById("clearHistory").addEventListener("click", function() {
+            if (confirm("Are you sure you want to clear all calculation history?")) {
+                localStorage.removeItem("calculationHistory");
+                displayHistory();
+            }
+        });
+
+
+        // SAVE PROFIT CALCULATIONS
+
+        const profitData = {{ result | tojson }};
+
+        if (profitData) {
+            const history = JSON.parse(localStorage.getItem("calculationHistory")) || [];
+
+            const alreadySaved = history.length > 0 &&
+                history[0].details.includes("Product: " + profitData.product_name) &&
+                history[0].details.includes("Profit: ₱" + profitData.profit);
+
+            if (!alreadySaved) {
+                saveCalculation(
+                    "Profit Calculator",
+                    "Product: " + profitData.product_name +
+                    " | Quantity: " + profitData.quantity +
+                    " | Total Cost: ₱" + profitData.total_cost +
+                    " | Revenue: ₱" + profitData.revenue +
+                    " | Profit: ₱" + profitData.profit
+                );
+            }
+        }
+
         displayHistory();
-    }
-});
 
-// Save successful calculations from Python
-const profitData = {{ result | tojson }};
-const breakEvenData = {{ break_even_result | tojson }};
-
-if (profitData) {
-    saveCalculation(
-        "Profit Calculator",
-        "Product: " + profitData.product_name +
-        " | Quantity: " + profitData.quantity +
-        " | Profit: ₱" + profitData.profit
-    );
-}
-
-if (breakEvenData) {
-    saveCalculation(
-        "Break-Even Calculator",
-        "Break-even units: " + breakEvenData.units
-    );
-}
-
-displayHistory();
-</script>
+    </script>
 
 </body>
 </html>
